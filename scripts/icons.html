@@ -1,0 +1,121 @@
+<!doctype html>
+<!-- Draws the app icons. Run: node scripts/make-icons.cjs (uses Playwright). -->
+<meta charset="utf-8">
+<body style="margin:0;background:#222">
+<script>
+const TAU = Math.PI * 2;
+
+function glow(g, x, y, r, rgb, a) {
+  const rg = g.createRadialGradient(x, y, 0, x, y, r);
+  rg.addColorStop(0, `rgba(${rgb},${a})`);
+  rg.addColorStop(0.28, `rgba(${rgb},${a * 0.35})`);
+  rg.addColorStop(1, `rgba(${rgb},0)`);
+  g.fillStyle = rg;
+  g.fillRect(x - r, y - r, r * 2, r * 2);
+}
+
+// The mark: a point of light, its ring of practice, faint radiating rings,
+// three stars on a tilted orbit. `safe` shrinks it into the maskable zone.
+function drawIcon(size, { safe = 1, round = false } = {}) {
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const g = c.getContext('2d');
+  const cx = size / 2, cy = size / 2, s = size * safe;
+  const bg = g.createRadialGradient(cx, cy * 0.92, 0, cx, cy, size * 0.75);
+  bg.addColorStop(0, '#1a1b4d');
+  bg.addColorStop(0.55, '#0b0d2a');
+  bg.addColorStop(1, '#05061a');
+  g.fillStyle = bg;
+  g.fillRect(0, 0, size, size);
+  g.globalCompositeOperation = 'lighter';
+  // radiating rings
+  [0.2, 0.31, 0.43].forEach((r, i) => {
+    g.strokeStyle = `rgba(242,196,107,${0.22 - i * 0.06})`;
+    g.lineWidth = Math.max(1, s * 0.006);
+    g.beginPath();
+    g.arc(cx, cy, s * r, 0, TAU);
+    g.stroke();
+  });
+  // ring of practice, three quarters closed
+  g.lineCap = 'round';
+  g.shadowColor = 'rgba(242,196,107,0.9)';
+  g.shadowBlur = s * 0.03;
+  g.strokeStyle = 'rgba(242,196,107,0.95)';
+  g.lineWidth = Math.max(1.5, s * 0.014);
+  g.beginPath();
+  g.arc(cx, cy, s * 0.13, -Math.PI / 2, -Math.PI / 2 + TAU * 0.74);
+  g.stroke();
+  g.shadowBlur = 0;
+  // the light
+  glow(g, cx, cy, s * 0.42, '242,196,107', 0.32);
+  glow(g, cx, cy, s * 0.12, '255,241,207', 0.95);
+  g.fillStyle = '#fff8e8';
+  g.beginPath();
+  g.arc(cx, cy, s * 0.028, 0, TAU);
+  g.fill();
+  // stars on a tilted orbit
+  const stars = [[0.6, 0.34, '255,227,163', 1], [2.5, 0.31, '185,196,255', 0.8], [4.1, 0.36, '255,138,61', 0.85]];
+  for (const [a, r, rgb, k] of stars) {
+    const x = cx + Math.cos(a) * s * r, y = cy + Math.sin(a) * s * r * 0.42 - Math.cos(a) * s * r * 0.08;
+    glow(g, x, y, s * 0.05 * k, rgb, 0.8);
+    g.fillStyle = `rgba(${rgb},1)`;
+    g.beginPath();
+    g.arc(x, y, s * 0.011 * k, 0, TAU);
+    g.fill();
+  }
+  g.globalCompositeOperation = 'source-over';
+  return c;
+}
+
+// Status bar badge: white on transparent (Android uses it as a mask).
+function drawBadge(size) {
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const g = c.getContext('2d');
+  const cx = size / 2;
+  g.strokeStyle = '#fff';
+  g.lineWidth = size * 0.07;
+  g.lineCap = 'round';
+  g.beginPath();
+  g.arc(cx, cx, size * 0.32, -Math.PI / 2, -Math.PI / 2 + TAU * 0.74);
+  g.stroke();
+  g.fillStyle = '#fff';
+  g.beginPath();
+  g.arc(cx, cx, size * 0.12, 0, TAU);
+  g.fill();
+  return c;
+}
+
+// Shortcut icons
+function drawShortcut(size, kind) {
+  const c = drawIcon(size, { safe: 0.9 });
+  const g = c.getContext('2d');
+  if (kind === 'pocket') {
+    g.globalCompositeOperation = 'lighter';
+    g.strokeStyle = 'rgba(255,241,207,0.9)';
+    g.lineWidth = size * 0.03;
+    g.beginPath();
+    g.arc(size / 2, size / 2, size * 0.3, 0, TAU);
+    g.stroke();
+  }
+  return c;
+}
+
+window.icons = {
+  'icon-192.png': drawIcon(192).toDataURL(),
+  'icon-512.png': drawIcon(512).toDataURL(),
+  'icon-maskable-512.png': drawIcon(512, { safe: 0.78 }).toDataURL(),
+  'apple-touch-icon.png': drawIcon(180).toDataURL(),
+  'badge-96.png': drawBadge(96).toDataURL(),
+  'shortcut-pocket-96.png': drawShortcut(96, 'pocket').toDataURL(),
+  'shortcut-ritual-96.png': drawShortcut(96, 'ritual').toDataURL(),
+};
+for (const [name, url] of Object.entries(window.icons)) {
+  const img = new Image();
+  img.src = url;
+  img.title = name;
+  img.style.margin = '8px';
+  document.body.append(img);
+}
+</script>
+</body>

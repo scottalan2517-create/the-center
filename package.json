@@ -1,0 +1,14 @@
+{
+  "name": "the-center",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A morning and evening ritual of light, after Genevieve Behrend's Your Invisible Power (1921). Installable, offline PWA.",
+  "type": "module",
+  "scripts": {
+    "start": "node serve.mjs",
+    "icons": "node scripts/make-icons.cjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
